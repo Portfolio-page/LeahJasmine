@@ -326,7 +326,8 @@ const SITE = {
     email: "leajzmyne@gmail.com",
     whatsapp: "6281226008489",
     waText: "Hi Leah! I just saw your portfolio and would love to connect.",
-    instagram: "leajzmyne"
+    instagram: "leajzmyne",
+    tiktok: "jzmynejcob"
   }
 };
 
@@ -448,7 +449,8 @@ const head = (small, a, b) => '<div class="shead"><div class="eyebrow">' + small
   $("#contact").innerHTML = '<div class="wrap contact"><h2>' + esc(c.title) + "</h2><p>" + esc(c.note) + "</p>" +
     '<div class="mail"><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a><button type="button" id="copyMail" aria-live="polite">Copy</button></div><div class="socials">' +
     (c.whatsapp ? link("https://wa.me/" + c.whatsapp + "?text=" + encodeURIComponent(c.waText), "WhatsApp") : "") +
-    (c.instagram ? link("https://instagram.com/" + c.instagram, "Instagram @" + esc(c.instagram)) : "") + "</div></div>";
+    (c.instagram ? link("https://instagram.com/" + c.instagram, "Instagram @" + esc(c.instagram)) : "") +
+    (c.tiktok ? link("https://www.tiktok.com/@" + c.tiktok, "TikTok @" + esc(c.tiktok)) : "") + "</div></div>";
   $("#copyMail").onclick = async e => {
     const b = e.currentTarget;
     try { await navigator.clipboard.writeText(c.email); b.textContent = "Copied ♡"; } catch (err) { b.textContent = "Select & copy"; }
