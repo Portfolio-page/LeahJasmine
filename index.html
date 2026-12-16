@@ -158,9 +158,9 @@ h1 span{display:block;width:fit-content;color:var(--pink-deep);padding:0 .08em;m
 .sub{margin:0 0 22px;font:500 clamp(1.5rem,3.4vw,2.1rem)/1.15 var(--f-display);text-transform:uppercase}
 
 /* gallery */
-.grid{columns:3;column-gap:24px}
-.grid .pol{break-inside:avoid;margin:0 0 26px}
-@media (max-width:760px){.grid{columns:2;column-gap:14px}.grid .pol{padding:7px 7px 10px;margin-bottom:16px}}
+.grid{display:flex;gap:24px}
+.col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+@media (max-width:760px){.grid{gap:14px}.col{gap:16px}.grid .pol{padding:7px 7px 10px}}
 dialog{width:fit-content;min-width:290px;max-width:92vw;max-height:94vh;padding:10px 10px 14px;border:0;background:var(--paper);color:var(--fg)}
 dialog::backdrop{background:rgba(20,12,13,.8)}
 #lbPic .pic{width:fit-content;margin-inline:auto;aspect-ratio:auto}
@@ -436,6 +436,45 @@ const head = (small, a, b) => '<div class="shead"><div class="eyebrow">' + small
     p.onclick = () => { show(k); lb.showModal(); };
     $("#grid").append(p);
   });
+  /* bagi foto ke kolom supaya bagian bawahnya rata */
+  const grid = $("#grid"), cards = [...grid.children];
+  const susun = () => {
+    const n = Math.min(matchMedia("(max-width:760px)").matches ? 2 : 3, cards.length);
+    if (!n) return;
+    const cols = Array.from({ length: n }, () => Object.assign(document.createElement("div"), { className: "col" }));
+    cards.forEach((c, i) => cols[i % n].append(c));
+    grid.replaceChildren(...cols);
+    const gap = parseFloat(getComputedStyle(cols[0]).rowGap), lebar = cols[0].offsetWidth;
+    const ukur = cards.map(c => {
+      const f = c.querySelector(".pic"), r = f.offsetHeight / f.offsetWidth;
+      return { r, sisa: c.offsetHeight - f.offsetHeight + gap - (c.offsetWidth - f.offsetWidth) * r, t: c.offsetHeight + gap };
+    });
+    let best, min = Infinity;
+    const selisih = a => { const h = Array(n).fill(0); a.forEach((k, i) => { h[k] += ukur[i].t; }); return Math.max(...h) - Math.min(...h); };
+    if (n ** cards.length <= 20000) {
+      for (let x = 0; x < n ** (cards.length - 1); x++) {
+        const a = [0];
+        for (let y = x, i = 1; i < cards.length; i++, y = Math.floor(y / n)) a.push(y % n);
+        const s = selisih(a);
+        if (s < min) { min = s; best = a; }
+      }
+    } else {
+      const h = Array(n).fill(0);
+      best = [];
+      ukur.map((u, i) => [u.t, i]).sort((a, b) => b[0] - a[0]).forEach(([t, i]) => { const k = h.indexOf(Math.min(...h)); best[i] = k; h[k] += t; });
+    }
+    cards.forEach((c, i) => cols[best[i]].append(c));
+    const R = Array(n).fill(0), C = Array(n).fill(0);
+    best.forEach((k, i) => { R[k] += ukur[i].r; C[k] += ukur[i].sisa; });
+    const jum = f => R.reduce((s, r, k) => s + f(r, k), 0);
+    const tinggi = (lebar * n + jum((r, k) => C[k] / r)) / jum(r => 1 / r), w = R.map((r, k) => (tinggi - C[k]) / r);
+    if (w.every(v => v > lebar * .75)) cols.forEach((c, k) => { c.style.flex = w[k] + " 1 0"; });
+  };
+  let lebarLayar = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== lebarLayar) { lebarLayar = innerWidth; susun(); } });
+  cards.forEach(c => { const im = c.querySelector("img"); if (im) im.addEventListener("load", susun); });
+  document.fonts.ready.then(susun);
+  susun();
   $("#lbPrev").onclick = () => show(cur - 1);
   $("#lbNext").onclick = () => show(cur + 1);
   $("#lbClose").onclick = () => lb.close();
